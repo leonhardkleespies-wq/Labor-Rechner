@@ -106,7 +106,10 @@ elif auswahl == "Puffer-pH":
   saeure = st.number_input("Konzentration Säure", value=0.1)
   if st.button("Berechnen"):
     ph_wert = puffer_ph(pks, base, saeure)
-    st.write("pH:", round(ph_wert, 2))
+    if isinstance(ph_wert, str):
+      st.write(ph_wert)
+    else:
+      st.write("pH:", round(ph_wert, 2))
 
 elif auswahl == "PCR-Mastermix":
   st.header("PCR-Mastermix")
