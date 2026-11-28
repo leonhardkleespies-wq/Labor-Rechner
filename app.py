@@ -63,12 +63,54 @@ def masse_mol_molmasse(masse, mol, molmasse):
   else:
     return "FEHLER", "Genau ein Feld auf 0 lassen (das gesuchte), die anderen zwei ausfüllen."
 
+def sequenz_bereinigen(text):
+  zeilen = [z for z in text.splitlines() if not z.strip().startswith(">")]
+  seq = "".join(zeilen).upper()
+  seq = "".join(b for b in seq if not b.isspace() and not b.isdigit())
+  if seq == "":
+    return "FEHLER: Bitte eine DNA-Sequenz eingeben."
+  ungueltig = sorted(set(b for b in seq if b not in "ACGT"))
+  if ungueltig:
+    return "FEHLER: Ungültige Zeichen in der Sequenz: " + ", ".join(ungueltig) + " (erlaubt sind nur A, C, G, T)."
+  return seq
+
+def gc_gehalt(seq):
+  anzahl = {b: seq.count(b) for b in "ACGT"}
+  gc = (anzahl["G"] + anzahl["C"]) / len(seq) * 100
+  return anzahl, gc
+
+def revers_komplement(seq):
+  paare = {"A": "T", "T": "A", "G": "C", "C": "G"}
+  return "".join(paare[b] for b in reversed(seq))
+
+def primer_tm(seq):
+  at = seq.count("A") + seq.count("T")
+  gc = seq.count("G") + seq.count("C")
+  if len(seq) < 14:
+    return "Wallace-Regel 2·(A+T) + 4·(G+C)", 2 * at + 4 * gc
+  return "64,9 + 41·(G+C−16,4)/Länge", 64.9 + 41 * (gc - 16.4) / len(seq)
+
+BASEN = "TCAG"
+AMINOSAEUREN = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
+CODONS = {
+  a + b + c: AMINOSAEUREN[16 * i + 4 * j + k]
+  for i, a in enumerate(BASEN)
+  for j, b in enumerate(BASEN)
+  for k, c in enumerate(BASEN)
+}
+
+def translation(seq):
+  protein = ""
+  for i in range(0, len(seq) - 2, 3):
+    protein += CODONS[seq[i:i + 3]]
+  return protein
+
 
 st.title("Labor-Rechner")
 
 auswahl = st.selectbox(
   "Was willst du berechnen?",
-  ["Verdünnung", "Einwaage", "Puffer-pH", "PCR-Mastermix", "Verdünnungsreihe", "OD → Zellzahl", "g ↔ mol"]
+  ["Verdünnung", "Einwaage", "Puffer-pH", "PCR-Mastermix", "Verdünnungsreihe", "OD → Zellzahl", "g ↔ mol", "DNA-Sequenz"]
 )
 
 if auswahl == "Verdünnung":
@@ -180,3 +222,36 @@ elif auswahl == "g ↔ mol":
       st.write(wert)
     else:
       st.write(name, ":", round(wert, 4))
+
+elif auswahl == "DNA-Sequenz":
+  st.header("DNA-Sequenzanalyse")
+  eingabe = st.text_area("DNA-Sequenz (5'→3', FASTA-Kopfzeilen mit > werden ignoriert)", value="ATGGCTAGCTAGGCTTAA")
+  if st.button("Analysieren"):
+    seq = sequenz_bereinigen(eingabe)
+    if seq.startswith("FEHLER"):
+      st.write(seq)
+    else:
+      anzahl, gc = gc_gehalt(seq)
+      st.subheader("Länge & GC-Gehalt")
+      st.write("Länge:", len(seq), "bp")
+      st.write("A:", anzahl["A"], "| T:", anzahl["T"], "| G:", anzahl["G"], "| C:", anzahl["C"])
+      st.write("GC-Gehalt:", round(gc, 1), "%")
+
+      st.subheader("Revers-Komplement (5'→3')")
+      st.code(revers_komplement(seq), language=None)
+
+      st.subheader("Primer-Tm")
+      methode, tm = primer_tm(seq)
+      st.write("Tm:", round(tm, 1), "°C  (", methode, ")")
+      if len(seq) > 40:
+        st.write("Hinweis: Die Tm-Formel ist nur für Primer (ca. 15–40 Basen) sinnvoll.")
+
+      st.subheader("Translation → Protein (Leseraster 1)")
+      protein = translation(seq)
+      if protein == "":
+        st.write("Sequenz zu kurz für ein Codon (mindestens 3 Basen).")
+      else:
+        st.code(protein, language=None)
+        st.write("\\* = Stopcodon")
+        if len(seq) % 3 != 0:
+          st.write("Hinweis:", len(seq) % 3, "Base(n) am Ende bilden kein vollständiges Codon und wurden ignoriert.")
