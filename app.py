@@ -108,6 +108,16 @@ def translation(seq):
     protein += CODONS[seq[i:i + 3]]
   return protein
 
+MOLMASSEN = {
+  "NaCl": 58.44,
+  "Tris": 121.14,
+  "Glucose": 180.16,
+  "EDTA": 292.24,
+  "Glycin": 75.07,
+  "Saccharose": 342.30,
+  "Eigener Wert": 0.0
+}
+
 def zahl_text(wert):
   if isinstance(wert, float):
     return f"{wert:.10g}".replace(".", ",")
@@ -154,17 +164,8 @@ if auswahl == "Verdünnung":
 
 elif auswahl == "Einwaage":
   st.header("Einwaage (Masse in Gramm)")
-  molmassen = {
-    "NaCl": 58.44,
-    "Tris": 121.14,
-    "Glucose": 180.16,
-    "EDTA": 292.24,
-    "Glycin": 75.07,
-    "Saccharose": 342.30,
-    "Eigener Wert": 0.0
-  }
-  substanz = st.selectbox("Substanz", list(molmassen.keys()))
-  start_mm = molmassen[substanz]
+  substanz = st.selectbox("Substanz", list(MOLMASSEN.keys()))
+  start_mm = MOLMASSEN[substanz]
   konz = st.number_input("Konzentration (mol/l)", value=0.1)
   vol = st.number_input("Volumen (Liter)", value=0.5)
   mm = st.number_input("Molmasse (g/mol)", value=start_mm)
@@ -270,10 +271,11 @@ elif auswahl == "OD → Zellzahl":
 
 elif auswahl == "g ↔ mol":
   st.header("g ↔ mol Umrechner")
-  st.write("Fülle zwei Felder aus, lass das gesuchte auf 0.")
+  st.write("Fülle zwei Felder aus, lass das gesuchte auf 0. Wähle „Eigener Wert“, wenn du die Molmasse berechnen willst.")
+  substanz = st.selectbox("Substanz", list(MOLMASSEN.keys()))
   masse = st.number_input("Masse (g)", value=0.0)
   mol = st.number_input("Stoffmenge (mol)", value=0.0)
-  molmasse = st.number_input("Molmasse (g/mol)", value=0.0)
+  molmasse = st.number_input("Molmasse (g/mol)", value=MOLMASSEN[substanz])
   if st.button("Berechnen"):
     name, wert = masse_mol_molmasse(masse, mol, molmasse)
     if name == "FEHLER":
@@ -281,7 +283,7 @@ elif auswahl == "g ↔ mol":
     else:
       st.write(name, ":", round(wert, 4))
       export_knopf("g ↔ mol", "g-mol",
-        [("Masse", masse, "g"), ("Stoffmenge", mol, "mol"), ("Molmasse", molmasse, "g/mol")],
+        [("Substanz", substanz, ""), ("Masse", masse, "g"), ("Stoffmenge", mol, "mol"), ("Molmasse", molmasse, "g/mol")],
         [(name, round(wert, 4), "")])
 
 elif auswahl == "DNA-Sequenz":
