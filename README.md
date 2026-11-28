@@ -12,7 +12,7 @@ Eine kleine Web-App mit [Streamlit](https://streamlit.io) für typische Rechnung
 | **PCR-Mastermix** | Mengen pro Komponente (Puffer, dNTPs, Primer, Polymerase, Wasser) für eine Anzahl Proben plus Sicherheitsreserve |
 | **Verdünnungsreihe** | Konzentration, Proben- und Lösungsmittelvolumen für jede Stufe einer seriellen Verdünnung |
 | **OD → Zellzahl** | Zellen/ml aus der OD₆₀₀, mit Umrechnungsfaktoren für E. coli und Hefe (S. cerevisiae) oder einem eigenen Faktor |
-| **g ↔ mol** | Masse, Stoffmenge oder Molmasse: zwei Werte eingeben, der dritte (auf 0 gelassen) wird berechnet |
+| **g ↔ mol** | Masse, Stoffmenge oder Molmasse: zwei Werte eingeben, der dritte (auf 0 gelassen) wird berechnet. Die Molmasse wird aus derselben Substanzliste wie bei der Einwaage vorbelegt. Mit „Eigener Wert“ bleibt sie auf 0, um sie berechnen zu lassen. |
 | **DNA-Sequenz** | Länge, Basenzusammensetzung und GC-Gehalt, Revers-Komplement, Primer-Tm und Translation in die Proteinsequenz |
 
 ### Hinweise zur DNA-Sequenzanalyse
@@ -50,3 +50,5 @@ Die App öffnet sich danach im Browser unter http://localhost:8501. Beenden kann
 ## Aufbau
 
 Die ganze App steht in `app.py`: oben die Rechenfunktionen, darunter die Streamlit-Oberfläche mit einem Abschnitt pro Rechner.
+
+Die Substanzliste mit den Molmassen steht in `MOLMASSEN` oben in `app.py`. Eine dort ergänzte Substanz erscheint automatisch in den Rechnern Einwaage und g ↔ mol.
