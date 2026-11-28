@@ -22,9 +22,18 @@ Eine kleine Web-App mit [Streamlit](https://streamlit.io) für typische Rechnung
 - **Primer-Tm:** Unter 14 Basen gilt die Wallace-Regel 2·(A+T) + 4·(G+C), ab 14 Basen die Formel 64,9 + 41·(G+C − 16,4)/Länge. Beides sind Näherungen für Primer, keine exakten Werte.
 - **Translation:** Standard-Codetabelle, Leseraster 1. Stopcodons erscheinen als `*`, übrige Basen am Ende werden ignoriert.
 
+## Ergebnisse exportieren
+
+Nach jeder Berechnung erscheint unter dem Ergebnis der Knopf **„Ergebnis herunterladen (CSV)“**. Die Datei enthält:
+
+- den Namen des Rechners sowie Datum und Uhrzeit,
+- eine Tabelle mit den Spalten Typ, Größe, Wert und Einheit, in der alle Eingaben und alle Ergebnisse stehen.
+
+Der Dateiname nennt Rechner und Datum, zum Beispiel `labor-rechner_verduennungsreihe_2026-11-29.csv`. Die Datei lässt sich direkt im deutschen Excel öffnen: Spalten sind mit Semikolon getrennt, Zahlen haben ein Dezimalkomma, Umlaute und µ werden richtig angezeigt. Bei einer Fehlermeldung gibt es keinen Download.
+
 ## Installation
 
-Du brauchst [Python](https://www.python.org) 3. Dann im Projektordner:
+Du brauchst [Python](https://www.python.org) 3 und Streamlit 1.43 oder neuer (wird automatisch installiert). Dann im Projektordner:
 
 ```
 python -m pip install -r requirements.txt
