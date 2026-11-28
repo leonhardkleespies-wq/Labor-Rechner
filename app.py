@@ -1,5 +1,8 @@
 import streamlit as st
 import math
+import csv
+import io
+from datetime import datetime
 
 def verduennung(c1, c2, v2):
   if c1 <= 0 or c2 <= 0 or v2 <= 0:
@@ -105,6 +108,29 @@ def translation(seq):
     protein += CODONS[seq[i:i + 3]]
   return protein
 
+def zahl_text(wert):
+  if isinstance(wert, float):
+    return f"{wert:.10g}".replace(".", ",")
+  return str(wert)
+
+def export_knopf(rechner, dateiname, eingaben, ergebnisse):
+  puffer = io.StringIO()
+  schreiber = csv.writer(puffer, delimiter=";")
+  schreiber.writerow(["Rechner", rechner])
+  schreiber.writerow(["Datum", datetime.now().strftime("%d.%m.%Y %H:%M")])
+  schreiber.writerow([])
+  schreiber.writerow(["Typ", "Größe", "Wert", "Einheit"])
+  for typ, zeilen in (("Eingabe", eingaben), ("Ergebnis", ergebnisse)):
+    for groesse, wert, einheit in zeilen:
+      schreiber.writerow([typ, groesse, zahl_text(wert), einheit])
+  st.download_button(
+    "Ergebnis herunterladen (CSV)",
+    data=puffer.getvalue().encode("utf-8-sig"),
+    file_name="labor-rechner_" + dateiname + "_" + datetime.now().strftime("%Y-%m-%d") + ".csv",
+    mime="text/csv",
+    on_click="ignore"
+  )
+
 
 st.title("Labor-Rechner")
 
@@ -119,7 +145,12 @@ if auswahl == "Verdünnung":
   c2 = st.number_input("Zielkonzentration c2", value=0.1)
   v2 = st.number_input("Zielvolumen v2", value=100.0)
   if st.button("Berechnen"):
-    st.write("Ergebnis:", verduennung(c1, c2, v2))
+    ergebnis = verduennung(c1, c2, v2)
+    st.write("Ergebnis:", ergebnis)
+    if not isinstance(ergebnis, str):
+      export_knopf("Verdünnung", "verduennung",
+        [("Stammkonzentration c1", c1, ""), ("Zielkonzentration c2", c2, ""), ("Zielvolumen v2", v2, "")],
+        [("Volumen Stammlösung v1", ergebnis, "wie v2")])
 
 elif auswahl == "Einwaage":
   st.header("Einwaage (Masse in Gramm)")
@@ -138,7 +169,12 @@ elif auswahl == "Einwaage":
   vol = st.number_input("Volumen (Liter)", value=0.5)
   mm = st.number_input("Molmasse (g/mol)", value=start_mm)
   if st.button("Berechnen"):
-    st.write("Ergebnis (g):", einwaage(konz, vol, mm))
+    ergebnis = einwaage(konz, vol, mm)
+    st.write("Ergebnis (g):", ergebnis)
+    if not isinstance(ergebnis, str):
+      export_knopf("Einwaage", "einwaage",
+        [("Substanz", substanz, ""), ("Konzentration", konz, "mol/l"), ("Volumen", vol, "l"), ("Molmasse", mm, "g/mol")],
+        [("Masse", ergebnis, "g")])
 
 
 elif auswahl == "Puffer-pH":
@@ -152,6 +188,9 @@ elif auswahl == "Puffer-pH":
       st.write(ph_wert)
     else:
       st.write("pH:", round(ph_wert, 2))
+      export_knopf("Puffer-pH", "puffer-ph",
+        [("pKs-Wert", pks, ""), ("Konzentration Base", base, ""), ("Konzentration Säure", saeure, "")],
+        [("pH", round(ph_wert, 2), "")])
 
 elif auswahl == "PCR-Mastermix":
   st.header("PCR-Mastermix")
@@ -171,6 +210,10 @@ elif auswahl == "PCR-Mastermix":
       st.subheader("Mastermix-Mengen (µl):")
       for name, menge in ergebnis.items():
         st.write(name, ":", round(menge, 2), "µl")
+      export_knopf("PCR-Mastermix", "mastermix",
+        [("Anzahl Proben", int(proben), ""), ("Extra-Proben", int(extra), "")]
+          + [(name + " pro Probe", menge, "µl") for name, menge in komponenten.items()],
+        [(name + " gesamt", round(menge, 2), "µl") for name, menge in ergebnis.items()])
     else:
       st.write(ergebnis)
 
@@ -190,6 +233,18 @@ elif auswahl == "Verdünnungsreihe":
           "| Probe:", round(stufe["Probe (µl)"], 1), "µl",
           "| Lösungsmittel:", round(stufe["Lösungsmittel (µl)"], 1), "µl"
         )
+      zeilen = []
+      for stufe in ergebnis:
+        nr = "Stufe " + str(stufe["Stufe"]) + " "
+        zeilen += [
+          (nr + "Konzentration", stufe["Konzentration"], ""),
+          (nr + "Probe", round(stufe["Probe (µl)"], 1), "µl"),
+          (nr + "Lösungsmittel", round(stufe["Lösungsmittel (µl)"], 1), "µl")
+        ]
+      export_knopf("Verdünnungsreihe", "verduennungsreihe",
+        [("Startkonzentration", start, ""), ("Verdünnungsfaktor", faktor, ""),
+         ("Zielvolumen pro Röhrchen", zielvol, "µl"), ("Anzahl Stufen", int(stufen_zahl), "")],
+        zeilen)
     else:
       st.write(ergebnis)
 elif auswahl == "OD → Zellzahl":
@@ -209,6 +264,9 @@ elif auswahl == "OD → Zellzahl":
       st.write(ergebnis)
     else:
       st.write("Zellzahl:", ergebnis, "Zellen/ml")
+      export_knopf("OD → Zellzahl", "od-zellzahl",
+        [("Organismus", organismus, ""), ("OD600", od, ""), ("Umrechnungsfaktor", faktor, "Zellen/ml pro OD")],
+        [("Zellzahl", ergebnis, "Zellen/ml")])
 
 elif auswahl == "g ↔ mol":
   st.header("g ↔ mol Umrechner")
@@ -222,6 +280,9 @@ elif auswahl == "g ↔ mol":
       st.write(wert)
     else:
       st.write(name, ":", round(wert, 4))
+      export_knopf("g ↔ mol", "g-mol",
+        [("Masse", masse, "g"), ("Stoffmenge", mol, "mol"), ("Molmasse", molmasse, "g/mol")],
+        [(name, round(wert, 4), "")])
 
 elif auswahl == "DNA-Sequenz":
   st.header("DNA-Sequenzanalyse")
@@ -255,3 +316,13 @@ elif auswahl == "DNA-Sequenz":
         st.write("\\* = Stopcodon")
         if len(seq) % 3 != 0:
           st.write("Hinweis:", len(seq) % 3, "Base(n) am Ende bilden kein vollständiges Codon und wurden ignoriert.")
+
+      export_knopf("DNA-Sequenz", "dna-sequenz",
+        [("Sequenz (5'→3')", seq, "")],
+        [("Länge", len(seq), "bp"),
+         ("A", anzahl["A"], ""), ("T", anzahl["T"], ""), ("G", anzahl["G"], ""), ("C", anzahl["C"], ""),
+         ("GC-Gehalt", round(gc, 1), "%"),
+         ("Revers-Komplement (5'→3')", revers_komplement(seq), ""),
+         ("Primer-Tm", round(tm, 1), "°C"),
+         ("Tm-Methode", methode, ""),
+         ("Protein (Leseraster 1)", protein, "")])
